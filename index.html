@@ -1,0 +1,775 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>振幅分离电路 · 虚拟实验台</title>
+<style>
+  :root{
+    --bg:#eef2f7; --card:#ffffff; --ink:#16202c; --muted:#5d6f84;
+    --line:#d7e0ea; --accent:#1f6fb2; --accent2:#0f4c81;
+    --vin:#e39a2b; --vb:#2fae6a; --vout:#2aa8e0;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:linear-gradient(180deg,#f6f8fb 0%,#e9eef4 100%);
+    color:var(--ink);
+    font:14px/1.6 "Microsoft YaHei","PingFang SC","Segoe UI",system-ui,sans-serif;
+    min-height:100vh;
+  }
+  header{
+    padding:20px 28px 14px; display:flex; align-items:baseline; gap:16px; flex-wrap:wrap;
+    border-bottom:1px solid var(--line); background:#fff;
+  }
+  header h1{font-size:20px; margin:0; letter-spacing:.5px}
+  header .sub{color:var(--muted); font-size:13px}
+  header .tag{
+    margin-left:auto; font-size:12px; color:#0b5fa5; background:#e7f2fb;
+    border:1px solid #c9e2f5; padding:3px 10px; border-radius:20px;
+  }
+  main{padding:18px 24px 40px; max-width:1480px; margin:0 auto}
+  .grid{display:grid; grid-template-columns:minmax(420px,0.92fr) minmax(520px,1.25fr); gap:16px; align-items:start}
+  @media (max-width:1120px){ .grid{grid-template-columns:1fr} }
+  .card{
+    background:var(--card); border:1px solid var(--line); border-radius:12px;
+    box-shadow:0 1px 2px rgba(22,32,44,.05),0 8px 24px -18px rgba(22,32,44,.5);
+    padding:14px 16px 16px; margin-bottom:16px;
+  }
+  .card h2{
+    font-size:14px; margin:0 0 10px; color:var(--accent2); font-weight:700;
+    display:flex; align-items:center; gap:8px; letter-spacing:.4px;
+  }
+  .card h2::before{content:""; width:4px; height:14px; background:var(--accent); border-radius:2px}
+  .card h2 .hint{margin-left:auto; font-weight:400; color:var(--muted); font-size:12px}
+
+  .schwrap{background:#fbfcfe; border:1px solid #e3eaf2; border-radius:10px; padding:6px}
+  svg.sch{width:100%; height:auto; display:block}
+  .sch text{font-family:"Cambria Math","Times New Roman",serif; fill:#22303f}
+  .sch .lbl{font-size:15px; font-style:italic}
+  .sch .cn{font-family:"Microsoft YaHei",sans-serif; font-size:12px; font-style:normal; fill:#4a5b6e}
+  .sch .wire{stroke:#24313f; stroke-width:1.7; fill:none; stroke-linecap:round}
+  .sch .thin{stroke:#24313f; stroke-width:1.4; fill:none}
+  .sch .junc{fill:#24313f}
+
+  .ctrls{display:grid; grid-template-columns:1fr 1fr; gap:9px 18px; margin-top:12px}
+  .ctrl{display:flex; flex-direction:column; gap:2px}
+  .ctrl .row{display:flex; align-items:baseline; gap:6px}
+  .ctrl label{font-size:12.5px; color:#3c4c5f}
+  .ctrl output{
+    margin-left:auto; font:600 12.5px/1 ui-monospace,Consolas,monospace;
+    color:var(--accent2); background:#eff5fb; border-radius:5px; padding:2px 6px;
+  }
+  input[type=range]{
+    -webkit-appearance:none; appearance:none; width:100%; height:20px; background:transparent; margin:0; cursor:pointer;
+  }
+  input[type=range]::-webkit-slider-runnable-track{height:4px; background:#dbe4ee; border-radius:3px}
+  input[type=range]::-webkit-slider-thumb{
+    -webkit-appearance:none; width:14px; height:14px; border-radius:50%; background:var(--accent);
+    border:2px solid #fff; box-shadow:0 0 0 1px #9dbcd6; margin-top:-5px;
+  }
+  input[type=range]::-moz-range-track{height:4px; background:#dbe4ee; border-radius:3px}
+  input[type=range]::-moz-range-thumb{width:12px;height:12px;border:2px solid #fff;border-radius:50%;background:var(--accent)}
+  select{
+    width:100%; padding:4px 6px; border:1px solid #cfdae6; border-radius:6px; background:#fff;
+    font:inherit; font-size:12.5px; color:#2a3a4c;
+  }
+  .btnrow{display:flex; gap:8px; margin-top:12px; flex-wrap:wrap}
+  button{
+    font:inherit; font-size:12.5px; padding:6px 12px; border-radius:7px; cursor:pointer;
+    border:1px solid #c8d7e6; background:#fff; color:#274057; transition:.15s;
+  }
+  button:hover{background:#f1f7fd; border-color:#a9c6e0}
+  button.on{background:var(--accent); border-color:var(--accent); color:#fff}
+  button.primary{background:var(--accent2); border-color:var(--accent2); color:#fff}
+  button.primary:hover{background:#145f9c}
+
+  .scopewrap{
+    position:relative; border-radius:10px; overflow:hidden; background:#0d1622;
+    border:1px solid #16283c; box-shadow:inset 0 0 60px rgba(0,0,0,.55);
+  }
+  canvas#scope{display:block; width:100%; height:430px}
+  .legend{
+    display:flex; gap:16px; padding:8px 12px 0; font-size:12.5px; color:#c7d6e6; flex-wrap:wrap;
+  }
+  .legend i{display:inline-block; width:16px; height:3px; border-radius:2px; margin-right:5px; vertical-align:middle}
+  .legend .chip{
+    background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.10);
+    padding:1px 8px; border-radius:20px;
+  }
+  .readouts{display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-top:12px}
+  .ro{background:#f6f9fc; border:1px solid #e2eaf3; border-radius:8px; padding:6px 9px}
+  .ro .k{font-size:11.5px; color:var(--muted)}
+  .ro .v{font:700 14px/1.35 ui-monospace,Consolas,monospace; color:#15324b}
+  .ro .v small{font-weight:400; font-size:11px; color:var(--muted)}
+  canvas#tec{display:block; width:100%; height:250px}
+  .note{font-size:12.5px; color:var(--muted); margin:8px 0 0; line-height:1.7}
+  .note b{color:#22384d}
+  @media (max-width:1120px){ .readouts{grid-template-columns:repeat(2,1fr)} }
+  .sweepbar{height:3px; background:#e4ecf5; border-radius:2px; overflow:hidden; margin-top:6px; display:none}
+  .sweepbar>i{display:block; height:100%; width:0; background:var(--accent); transition:width .1s}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>振幅分离电路 · 虚拟实验台</h1>
+  <span class="sub">教材图 16-6　自给负偏压同步分离（NPN 共射）</span>
+  <span class="tag">输入与输出的关系，实时可见</span>
+</header>
+
+<main>
+<div class="grid">
+
+  <div>
+    <section class="card">
+      <h2>电路 <span class="hint">拖动下方滑块可改元件值</span></h2>
+      <div class="schwrap">
+        <svg class="sch" viewBox="0 0 440 250" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="26" cy="120" r="3.2" class="junc"/>
+          <text x="16" y="110" class="lbl">A</text>
+          <text x="4" y="152" class="cn">视频输入</text>
+          <line x1="14" y1="166" x2="38" y2="166" class="thin"/>
+          <line x1="18" y1="171" x2="34" y2="171" class="thin"/>
+          <line x1="22" y1="175" x2="30" y2="175" class="thin"/>
+          <line x1="26" y1="120" x2="118" y2="120" class="wire"/>
+          <line x1="118" y1="104" x2="118" y2="136" class="wire"/>
+          <line x1="129" y1="104" x2="129" y2="136" class="wire"/>
+          <line x1="129" y1="120" x2="170" y2="120" class="wire"/>
+          <text x="116" y="96" class="lbl" text-anchor="middle">C</text>
+          <text id="svgC" x="150" y="96" class="cn" text-anchor="middle">22nF</text>
+          <circle cx="170" cy="120" r="3.2" class="junc"/>
+          <text x="176" y="112" class="cn" id="svgVb">V_B</text>
+          <line x1="170" y1="120" x2="170" y2="152" class="wire"/>
+          <rect x="164" y="152" width="12" height="32" fill="#fff" stroke="#24313f" stroke-width="1.6"/>
+          <line x1="170" y1="184" x2="170" y2="205" class="wire"/>
+          <line x1="158" y1="205" x2="182" y2="205" class="thin"/>
+          <line x1="162" y1="210" x2="178" y2="210" class="thin"/>
+          <line x1="166" y1="214" x2="174" y2="214" class="thin"/>
+          <text x="180" y="172" class="lbl">R</text>
+          <path d="M96 138 C 100 166, 132 170, 148 154" fill="none" stroke="#8fa0b3" stroke-width="1.2" stroke-dasharray="4 3"/>
+          <path d="M148 154 l -8 2 l 4 6" fill="none" stroke="#8fa0b3" stroke-width="1.2"/>
+          <text x="104" y="156" class="cn" fill="#8fa0b3">充</text>
+          <path d="M92 146 C 98 178, 134 182, 150 164" fill="none" stroke="#b9c5d3" stroke-width="1.2" stroke-dasharray="4 3"/>
+          <text x="104" y="180" class="cn" fill="#a9b6c6">放</text>
+          <line x1="170" y1="120" x2="214" y2="120" class="wire"/>
+          <line x1="214" y1="102" x2="214" y2="138" stroke="#24313f" stroke-width="3" stroke-linecap="round"/>
+          <line x1="214" y1="108" x2="248" y2="86" class="wire"/>
+          <line x1="214" y1="132" x2="248" y2="154" class="wire"/>
+          <path d="M236 142 l 12 12 l -13 -3 z" fill="#24313f"/>
+          <line x1="248" y1="154" x2="248" y2="168" class="wire"/>
+          <line x1="236" y1="168" x2="260" y2="168" class="thin"/>
+          <line x1="240" y1="173" x2="256" y2="173" class="thin"/>
+          <line x1="244" y1="177" x2="252" y2="177" class="thin"/>
+          <circle cx="214" cy="120" r="2.6" class="junc"/>
+          <text x="204" y="88" class="lbl" text-anchor="middle">Q</text>
+          <line x1="248" y1="86" x2="330" y2="86" class="wire"/>
+          <line x1="330" y1="86" x2="330" y2="104" class="wire"/>
+          <rect x="324" y="104" width="12" height="32" fill="#fff" stroke="#24313f" stroke-width="1.6"/>
+          <line x1="330" y1="136" x2="330" y2="158" class="wire"/>
+          <text x="340" y="124" class="lbl">R<tspan font-size="11" dy="3">L</tspan></text>
+          <line x1="314" y1="158" x2="346" y2="158" stroke="#24313f" stroke-width="2.2"/>
+          <line x1="322" y1="166" x2="338" y2="166" stroke="#24313f" stroke-width="2.2"/>
+          <line x1="330" y1="166" x2="330" y2="182" class="wire"/>
+          <line x1="318" y1="182" x2="342" y2="182" class="thin"/>
+          <line x1="322" y1="187" x2="338" y2="187" class="thin"/>
+          <line x1="326" y1="191" x2="334" y2="191" class="thin"/>
+          <text x="352" y="166" class="lbl">E</text>
+          <text id="svgE" x="352" y="182" class="cn">12V</text>
+          <circle cx="248" cy="86" r="3.2" class="junc"/>
+          <line x1="248" y1="86" x2="248" y2="52" class="wire"/>
+          <circle cx="248" cy="48" r="3" fill="#fff" stroke="#24313f" stroke-width="1.6"/>
+          <text x="258" y="46" class="cn">输出</text>
+          <text id="svgVc" x="150" y="232" class="cn" fill="#b06a00">V_C(偏压) = -1.26 V</text>
+        </svg>
+      </div>
+
+      <div class="ctrls">
+        <div class="ctrl">
+          <div class="row"><label>耦合电容 C</label><output id="oC"></output></div>
+          <input type="range" id="sC" min="0" max="1000" value="671">
+        </div>
+        <div class="ctrl">
+          <div class="row"><label>基极电阻 R</label><output id="oR"></output></div>
+          <input type="range" id="sR" min="0" max="1000" value="336">
+        </div>
+        <div class="ctrl">
+          <div class="row"><label>负载 R<sub>L</sub></label><output id="oRL"></output></div>
+          <input type="range" id="sRL" min="0" max="1000" value="397">
+        </div>
+        <div class="ctrl">
+          <div class="row"><label>电源 E</label><output id="oE"></output></div>
+          <input type="range" id="sE" min="5" max="15" step="0.5" value="12">
+        </div>
+        <div class="ctrl">
+          <div class="row"><label>输入幅度 V<sub>pp</sub></label><output id="oA"></output></div>
+          <input type="range" id="sA" min="0.4" max="4" step="0.05" value="2">
+        </div>
+        <div class="ctrl">
+          <div class="row"><label>源内阻 R<sub>s</sub></label><output id="oRs"></output></div>
+          <input type="range" id="sRs" min="0" max="1000" value="437">
+        </div>
+        <div class="ctrl">
+          <div class="row"><label>图像亮度</label><output id="oB"></output></div>
+          <input type="range" id="sB" min="0" max="1" step="0.05" value="0.5">
+        </div>
+        <div class="ctrl">
+          <div class="row"><label>图像内容</label><output id="oP"></output></div>
+          <select id="selPattern">
+            <option value="stair">五级灰度阶梯</option>
+            <option value="ramp">斜坡（渐变）</option>
+            <option value="flat">均匀中灰</option>
+            <option value="white">全白画面</option>
+            <option value="black">全黑画面</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="btnrow">
+        <button class="primary" id="btnReset">恢复教材参数</button>
+        <button id="btnCold">看上电瞬间</button>
+        <button id="btnInv">输出取反显示</button>
+        <button id="btnPause">暂停刷新</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>怎么读这张图</h2>
+      <p class="note" id="explain"></p>
+    </section>
+  </div>
+
+  <div>
+    <section class="card">
+      <h2>示波器 <span class="hint" id="scopeHint">稳态 · 每行 64 µs · 显示 2 行</span></h2>
+      <div class="legend">
+        <span class="chip"><i style="background:var(--vin)"></i>输入 A 点</span>
+        <span class="chip"><i style="background:var(--vb)"></i>基极 B（含自给偏压）</span>
+        <span class="chip"><i style="background:var(--vout)"></i>集电极输出</span>
+        <span class="chip" style="margin-left:auto; color:#8fa3b8">鼠标在图上移动可读数</span>
+      </div>
+      <div class="scopewrap">
+        <canvas id="scope"></canvas>
+      </div>
+
+      <div class="readouts">
+        <div class="ro"><div class="k">自给偏压 V<sub>C</sub></div><div class="v" id="roVc">—</div></div>
+        <div class="ro"><div class="k">基极峰值 V<sub>B,max</sub></div><div class="v" id="roVb">—</div></div>
+        <div class="ro"><div class="k">同步脉冲幅度</div><div class="v" id="roAmp">—</div></div>
+        <div class="ro"><div class="k">输出高 / 低电平</div><div class="v" id="roLv">—</div></div>
+        <div class="ro"><div class="k">输出脉冲宽度</div><div class="v" id="roW">—</div></div>
+        <div class="ro"><div class="k">每行偏压跌落</div><div class="v" id="roDroop">—</div></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>输入幅度 → 输出幅度 <span class="hint" id="tecHint">横轴：输入同步头幅度 V<sub>pp</sub></span>
+        <div class="sweepbar" id="sweepbar"><i></i></div>
+      </h2>
+      <canvas id="tec"></canvas>
+      <p class="note">
+        这就是「振幅分离」四个字的含义：输入幅度在一定范围里怎么变，<b>输出脉冲幅度几乎不变</b>（曲线的平顶段），
+        因为偏压 V<sub>C</sub> 会跟着输入的平均电平自动上移，把同步头重新顶到 V<sub>BE</sub> 导通的门口。
+        输入太小时（曲线左端）偏压建立不起来，输出就塌下去了。
+      </p>
+    </section>
+  </div>
+</div>
+</main>
+
+<script>
+/*==MODEL-BEGIN==================================================================
+  电路数值模型
+  状态量：耦合电容电压 Vc = V_A - V_B
+  代数量：V_B 由节点 B 的 KCL  (Vs-Vc-VB)/Rs = VB/R + Ib(VB)  用 Newton 解出
+  微分方程：dVc/dt = (VB/R + Ib(VB)) / C
+==============================================================================*/
+const VT=0.025852, IS=1e-14, BF=150, VCESAT=0.15, TLINE=64e-6;
+const SYNC=4.7e-6, BPORCH=1.65e-6, FPORCH=1.6e-6;
+const ACTIVE=TLINE-SYNC-BPORCH-FPORCH;
+const SYNC_TOP=1.0, BLACK=0.7;
+
+function makeParams(o){
+  return Object.assign({E:12,RL:1000,R:47000,C:22e-9,Rs:75,amp:2.0,
+                       bright:0.5,contrast:1.0,pattern:'stair'}, o||{});
+}
+function clip01(x){ return x<0?0:(x>1?1:x); }
+
+function contentAt(ph,p){
+  let u=(ph-SYNC-BPORCH)/ACTIVE; u=clip01(u);
+  let x;
+  switch(p.pattern){
+    case 'ramp':  x=u; break;
+    case 'white': x=1; break;
+    case 'black': x=0; break;
+    case 'flat':  x=0.5; break;
+    default:      x=Math.min(4,Math.floor(u*5))/4;
+  }
+  return clip01(p.bright + p.contrast*(x-0.5));
+}
+
+function video(t,p){
+  const ph=t-Math.floor(t/TLINE)*TLINE;
+  let lvl;
+  if(ph<SYNC) lvl=SYNC_TOP;
+  else if(ph<SYNC+BPORCH) lvl=BLACK;
+  else if(ph<SYNC+BPORCH+ACTIVE) lvl=BLACK-BLACK*contentAt(ph,p);
+  else lvl=BLACK;
+  return lvl*p.amp;
+}
+
+function ibOf(vb){ return (IS/BF)*Math.expm1(Math.min(vb,40)/VT); }
+
+function solveVb(vc,vs,p,vb0){
+  let vb=vb0;
+  for(let k=0;k<40;k++){
+    const f=(vs-vc-vb)/p.Rs - vb/p.R - ibOf(vb);
+    const df=-1/p.Rs - 1/p.R - (IS/BF)*Math.exp(Math.min(vb,40)/VT)/VT;
+    let step=f/df;
+    if(step>0.5) step=0.5; else if(step<-1) step=-1;
+    vb-=step;
+    if(vb>30) vb=30; if(vb<-200) vb=-200;
+    if(Math.abs(step)<1e-12) break;
+  }
+  return vb;
+}
+
+function voutOf(vb,p){
+  const v=p.E-p.RL*IS*Math.expm1(Math.min(vb,40)/VT);
+  return v<VCESAT?VCESAT:v;
+}
+
+function meanLevel(p,n){
+  n=n||1024; let s=0;
+  for(let k=0;k<n;k++) s+=video(k*TLINE/n,p);
+  return s/n;
+}
+
+function rk4Step(vc,vb,t,h,p){
+  const f=(vc_,t_,guess)=>{
+    const vs=video(t_,p);
+    const v=solveVb(vc_,vs,p,guess);
+    return [(v/p.R+ibOf(v))/p.C, v];
+  };
+  const a=f(vc,t,vb);
+  const b=f(vc+0.5*h*a[0],t+0.5*h,a[1]);
+  const c=f(vc+0.5*h*b[0],t+0.5*h,a[1]);
+  const d=f(vc+h*c[0],t+h,a[1]);
+  return [vc+h*(a[0]+2*b[0]+2*c[0]+d[0])/6, d[1]];
+}
+
+function settle(p,nlines,dt,vc0,vb0){
+  let vc=(vc0===undefined)?meanLevel(p):vc0, vb=vb0||0, t=0;
+  const tEnd=nlines*TLINE;
+  while(t<tEnd-1e-15){ const r=rk4Step(vc,vb,t,dt,p); vc=r[0]; vb=r[1]; t+=dt; }
+  return [vc,vb];
+}
+
+function record(p,nlines,dt,t0,vc,vb){
+  const out={t:[],vin:[],vb:[],vout:[],vc:[]};
+  t0=t0||0;
+  let t=t0;
+  const tEnd=t0+nlines*TLINE;
+  while(t<tEnd-1e-15){
+    const vs=video(t,p);
+    const i=vb/p.R+ibOf(vb);
+    out.t.push(t);
+    out.vin.push(vs-p.Rs*i);
+    out.vb.push(vb);
+    out.vc.push(vc);
+    out.vout.push(voutOf(vb,p));
+    const r=rk4Step(vc,vb,t,dt,p); vc=r[0]; vb=r[1]; t+=dt;
+  }
+  return out;
+}
+
+function measure(p,settleLines,dt){
+  let vc=meanLevel(p), vb=0, t=0;
+  const startRec=settleLines*TLINE;
+  const tEnd=(settleLines+1)*TLINE;
+  const res={vcMax:-1e9,vcMin:1e9,vbMax:-1e9,vbMin:1e9,voMax:-1e9,voMin:1e9,
+             vcSum:0,n:0,vos:[]};
+  while(t<tEnd-1e-15){
+    if(t>=startRec-1e-18){
+      const vo=voutOf(vb,p);
+      res.vbMax=Math.max(res.vbMax,vb); res.vbMin=Math.min(res.vbMin,vb);
+      res.voMax=Math.max(res.voMax,vo); res.voMin=Math.min(res.voMin,vo);
+      res.vcMax=Math.max(res.vcMax,vc); res.vcMin=Math.min(res.vcMin,vc);
+      res.vcSum+=vc; res.n++; res.vos.push(vo);
+    }
+    const r=rk4Step(vc,vb,t,dt,p); vc=r[0]; vb=r[1]; t+=dt;
+  }
+  res.vcAvg=res.vcSum/res.n;
+  const thr=(res.voMax+res.voMin)/2;
+  let cnt=0; for(let i=0;i<res.vos.length;i++) if(res.vos[i]<thr) cnt++;
+  res.pulseAmp=res.voMax-res.voMin;
+  res.pulseW=cnt*dt;
+  res.droop=(res.vcMax-res.vcMin)*1000;
+  res.ibPeak=ibOf(res.vbMax)*1e6;
+  return res;
+}
+/*==MODEL-END================================================================*/
+
+/* ============================ 界面 ============================ */
+const state=makeParams();
+const display={settle:true,invert:false,paused:false};
+let lastWave=null, hoverX=null, lastMetrics=null;
+
+const $=id=>document.getElementById(id);
+
+function logMap(pos,min,max){ return min*Math.pow(max/min,pos/1000); }
+function logInv(val,min,max){ return 1000*Math.log(val/min)/Math.log(max/min); }
+
+const el={C:$('sC'),R:$('sR'),RL:$('sRL'),E:$('sE'),A:$('sA'),Rs:$('sRs'),B:$('sB')};
+
+function readControls(){
+  state.C   = logMap(+el.C.value, 1e-9, 100e-9);
+  state.R   = logMap(+el.R.value, 1e4, 1e6);
+  state.RL  = logMap(+el.RL.value, 220, 10000);
+  state.E   = +el.E.value;
+  state.amp = +el.A.value;
+  state.Rs  = logMap(+el.Rs.value, 10, 1000);
+  state.bright = +el.B.value;
+  state.pattern = $('selPattern').value;
+  updateLabels();
+}
+function eng(v,unit){
+  if(v>=1e6) return (v/1e6).toFixed(2)+' M'+unit;
+  if(v>=1e3) return (v/1e3).toFixed(v>=1e4?0:1)+' k'+unit;
+  return v.toFixed(0)+' '+unit;
+}
+function updateLabels(){
+  $('oC').textContent  = (state.C*1e9).toFixed(1)+' nF';
+  $('oR').textContent  = eng(state.R,'Ω');
+  $('oRL').textContent = eng(state.RL,'Ω');
+  $('oE').textContent  = state.E.toFixed(1)+' V';
+  $('oA').textContent  = state.amp.toFixed(2)+' V';
+  $('oRs').textContent = eng(state.Rs,'Ω');
+  $('oB').textContent  = state.bright.toFixed(2);
+  $('oP').textContent  = {stair:'阶梯',ramp:'斜坡',flat:'中灰',white:'全白',black:'全黑'}[state.pattern];
+  $('svgC').textContent = (state.C*1e9).toFixed(0)+'nF';
+  $('svgE').textContent = state.E.toFixed(0)+'V';
+}
+
+function fitCanvas(cv){
+  const dpr=window.devicePixelRatio||1;
+  const w=cv.clientWidth, h=cv.clientHeight;
+  if(cv.width!==Math.round(w*dpr)||cv.height!==Math.round(h*dpr)){
+    cv.width=Math.round(w*dpr); cv.height=Math.round(h*dpr);
+  }
+  const ctx=cv.getContext('2d');
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  ctx.clearRect(0,0,w,h);
+  return {ctx,w,h};
+}
+const MONO='ui-monospace,Consolas,"Courier New",monospace';
+
+function drawScope(wave){
+  const cv=$('scope'); const {ctx,w,h}=fitCanvas(cv);
+  const padL=52,padR=56,padT=16,padB=22;
+  const W=w-padL-padR, H=h-padT-padB;
+  const T=wave.t[wave.t.length-1]-wave.t[0]||1;
+  const t0=wave.t[0];
+
+  ctx.fillStyle='#0d1622'; ctx.fillRect(0,0,w,h);
+  ctx.strokeStyle='#16273a'; ctx.lineWidth=1;
+  for(let i=0;i<=8;i++){
+    const x=padL+W*i/8;
+    ctx.beginPath(); ctx.moveTo(x,padT); ctx.lineTo(x,padT+H); ctx.stroke();
+  }
+  ctx.fillStyle='#5f7488'; ctx.font='11px '+MONO; ctx.textAlign='center';
+  for(let i=0;i<=8;i++){
+    const x=padL+W*i/8;
+    ctx.fillText((T*1e6*i/8).toFixed(0)+'µs', x, h-7);
+  }
+
+  ctx.fillStyle='rgba(47,174,106,0.06)';
+  const ph0=((t0%TLINE)+TLINE)%TLINE;
+  for(let k=-1;k<8;k++){
+    const s=k*TLINE-ph0;
+    const x1=padL+W*(s/T), x2=padL+W*((s+SYNC)/T);
+    if(x2>padL&&x1<padL+W){
+      ctx.fillRect(Math.max(padL,x1),padT,Math.min(padL+W,x2)-Math.max(padL,x1),H);
+    }
+  }
+
+  const bandH=H/3;
+  const bands=[
+    {key:'vin', title:'输入 A', color:'#e39a2b', vmin:-0.18*Math.max(1,state.amp*0.5), vmax:state.amp*1.08},
+    {key:'vb',  title:'基极 B', color:'#2fae6a', vmin:Math.min(-1.4,-state.amp*0.8), vmax:1.0},
+    {key:'vout',title:'输出', color:'#2aa8e0', vmin:-0.05*state.E, vmax:state.E*1.1}
+  ];
+
+  bands.forEach((b,bi)=>{
+    const top=padT+bi*bandH, bot=top+bandH;
+    ctx.strokeStyle='#1b2f45'; ctx.beginPath(); ctx.moveTo(padL,bot); ctx.lineTo(padL+W,bot); ctx.stroke();
+    ctx.fillStyle=b.color; ctx.font='600 11.5px "Microsoft YaHei",sans-serif'; ctx.textAlign='left';
+    ctx.fillText(b.title, 8, top+14);
+
+    const span=b.vmax-b.vmin;
+    const y0=bot-(0-b.vmin)/span*(bandH-14);
+    if(y0>top+10&&y0<bot){
+      ctx.strokeStyle=b.color+'33'; ctx.setLineDash([4,4]); ctx.lineWidth=1;
+      ctx.beginPath(); ctx.moveTo(padL,y0); ctx.lineTo(padL+W,y0); ctx.stroke(); ctx.setLineDash([]);
+    }
+    ctx.fillStyle='#5a7089'; ctx.font='10px '+MONO; ctx.textAlign='right';
+    ctx.fillText(b.vmax.toFixed(1)+'V', w-6, top+12);
+    ctx.fillText(b.vmin.toFixed(1)+'V', w-6, bot-3);
+
+    const n=wave.t.length;
+    const py=v=>bot-((v-b.vmin)/span)*(bandH-14);
+    ctx.beginPath();
+    for(let i=0;i<n;i++){
+      const x=padL+W*((wave.t[i]-t0)/T), y=py(wave[b.key][i]);
+      if(i===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+    }
+    ctx.strokeStyle=b.color; ctx.lineWidth=1.7; ctx.lineJoin='round'; ctx.stroke();
+    ctx.save(); ctx.globalAlpha=.16; ctx.lineWidth=4.5; ctx.strokeStyle=b.color; ctx.stroke(); ctx.restore();
+
+    if(b.key==='vb'){
+      const yt=py(0.62);
+      ctx.strokeStyle='rgba(255,120,120,.55)'; ctx.setLineDash([6,4]); ctx.lineWidth=1;
+      ctx.beginPath(); ctx.moveTo(padL,yt); ctx.lineTo(padL+W,yt); ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle='rgba(255,140,140,.85)'; ctx.font='10px "Microsoft YaHei",sans-serif'; ctx.textAlign='left';
+      ctx.fillText('V_BE(on) ≈ 0.62V', padL+6, yt-5);
+    }
+    if(b.key==='vout'){
+      const yE=py(state.E);
+      ctx.strokeStyle='rgba(42,168,224,.35)'; ctx.setLineDash([6,4]); ctx.lineWidth=1;
+      ctx.beginPath(); ctx.moveTo(padL,yE); ctx.lineTo(padL+W,yE); ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle='rgba(120,200,240,.75)'; ctx.font='10px "Microsoft YaHei",sans-serif'; ctx.textAlign='right';
+      ctx.fillText('≈ +E', padL+W-6, yE+14);
+    }
+  });
+  ctx.strokeStyle='#1e3348'; ctx.lineWidth=1; ctx.strokeRect(padL,padT,W,H);
+
+  if(hoverX!==null&&hoverX>padL&&hoverX<padL+W){
+    const idx=Math.round((hoverX-padL)/W*(wave.t.length-1));
+    if(idx>=0&&idx<wave.t.length){
+      ctx.strokeStyle='rgba(200,220,240,.45)'; ctx.lineWidth=1; ctx.setLineDash([3,3]);
+      ctx.beginPath(); ctx.moveTo(hoverX,padT); ctx.lineTo(hoverX,padT+H); ctx.stroke(); ctx.setLineDash([]);
+      const tt=(wave.t[idx]-t0)*1e6;
+      const lines=[
+        't  = '+tt.toFixed(1)+' µs',
+        'V入 = '+wave.vin[idx].toFixed(2)+' V',
+        'V_B = '+wave.vb[idx].toFixed(2)+' V',
+        'V出 = '+wave.vout[idx].toFixed(2)+' V'
+      ];
+      ctx.font='11px '+MONO;
+      let bw=0; lines.forEach(s=>bw=Math.max(bw,ctx.measureText(s).width));
+      let bx=hoverX+12; if(bx+bw+14>w) bx=hoverX-bw-22;
+      ctx.fillStyle='rgba(10,20,32,.92)'; ctx.strokeStyle='#2a4a68'; ctx.lineWidth=1;
+      ctx.beginPath();
+      if(ctx.roundRect) ctx.roundRect(bx,padT+8,bw+14,lines.length*15+10,6);
+      else ctx.rect(bx,padT+8,bw+14,lines.length*15+10);
+      ctx.fill(); ctx.stroke();
+      ctx.fillStyle='#cfe0f0'; ctx.textAlign='left';
+      lines.forEach((s,i)=>ctx.fillText(s,bx+7,padT+25+i*15));
+    }
+  }
+}
+
+/* ---------------- 传输特性 ---------------- */
+let sweep=null, sweepToken=0;
+function drawTec(){
+  const cv=$('tec'); const {ctx,w,h}=fitCanvas(cv);
+  ctx.fillStyle='#fff'; ctx.fillRect(0,0,w,h);
+  const padL=50,padR=18,padT=22,padB=42;
+  const W=w-padL-padR,H=h-padT-padB;
+  const xmin=0.4,xmax=4.0;
+  const ymax=Math.max(4,Math.ceil((state.E*1.02)/2)*2);
+  const X=a=>padL+W*(a-xmin)/(xmax-xmin);
+  const Y=v=>padT+H-H*v/ymax;
+
+  ctx.strokeStyle='#eef3f8'; ctx.lineWidth=1;
+  for(let a=0.5;a<=4.01;a+=0.5){ ctx.beginPath(); ctx.moveTo(X(a),padT); ctx.lineTo(X(a),padT+H); ctx.stroke(); }
+  for(let v=0;v<=ymax;v+=2){ ctx.beginPath(); ctx.moveTo(padL,Y(v)); ctx.lineTo(padL+W,Y(v)); ctx.stroke(); }
+
+  ctx.strokeStyle='#b9c7d6'; ctx.lineWidth=1.2;
+  ctx.beginPath(); ctx.moveTo(padL,padT); ctx.lineTo(padL,padT+H); ctx.lineTo(padL+W,padT+H); ctx.stroke();
+
+  ctx.fillStyle='#6b7f93'; ctx.font='11px '+MONO;
+  ctx.textAlign='center';
+  for(let a=0.5;a<=4.01;a+=0.5) ctx.fillText(a.toFixed(1),X(a),h-24);
+  ctx.textAlign='right';
+  for(let v=0;v<=ymax;v+=2) ctx.fillText(v.toFixed(0),padL-7,Y(v)+4);
+  ctx.fillStyle='#4a5b6e'; ctx.font='11px "Microsoft YaHei",sans-serif';
+  ctx.textAlign='left';  ctx.fillText('输出幅度 (V)', 6, padT-7);
+  ctx.textAlign='center'; ctx.fillText('输入同步头幅度  Vpp (V)', padL+W/2, h-6);
+
+  if(sweep&&sweep.pts.length){
+    const maxOut=Math.max(...sweep.pts.map(p=>p.out));
+    const sat=sweep.pts.filter(p=>p.out>0.97*maxOut);
+    if(sat.length){
+      ctx.fillStyle='rgba(47,174,106,.075)';
+      ctx.fillRect(X(sat[0].amp),padT,X(sat[sat.length-1].amp)-X(sat[0].amp),H);
+      ctx.fillStyle='rgba(40,150,95,.85)'; ctx.font='10.5px "Microsoft YaHei",sans-serif';
+      ctx.textAlign='center';
+      ctx.fillText('平顶区：输出幅度与输入无关', X((sat[0].amp+3.9)/2), padT+H-12);
+    }
+    ctx.beginPath();
+    sweep.pts.forEach((p,i)=>{ const x=X(p.amp),y=Y(p.out); if(i) ctx.lineTo(x,y); else ctx.moveTo(x,y); });
+    ctx.strokeStyle='#2fae6a'; ctx.lineWidth=2.2; ctx.stroke();
+
+    ctx.setLineDash([5,4]); ctx.strokeStyle='rgba(42,168,224,.55)'; ctx.lineWidth=1;
+    ctx.beginPath(); ctx.moveTo(padL,Y(maxOut)); ctx.lineTo(padL+W,Y(maxOut)); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle='#2aa8e0'; ctx.font='10px '+MONO; ctx.textAlign='right';
+    ctx.fillText('≈ E − V_CE(sat) = '+maxOut.toFixed(2)+' V', padL+W-6, Y(maxOut)+13);
+
+    const cur=sweep.pts.reduce((a,b)=>Math.abs(b.amp-state.amp)<Math.abs(a.amp-state.amp)?b:a);
+    const cx=X(cur.amp),cy=Y(cur.out);
+    ctx.beginPath(); ctx.arc(cx,cy,5.5,0,7); ctx.fillStyle='#e39a2b'; ctx.fill();
+    ctx.strokeStyle='#fff'; ctx.lineWidth=2; ctx.stroke();
+    ctx.setLineDash([3,3]); ctx.strokeStyle='rgba(227,154,43,.55)'; ctx.lineWidth=1;
+    ctx.beginPath(); ctx.moveTo(cx,cy); ctx.lineTo(cx,padT+H); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle='#b06a00'; ctx.font='11px '+MONO; ctx.textAlign='left';
+    ctx.fillText('当前 '+cur.amp.toFixed(2)+'V → '+cur.out.toFixed(2)+'V',
+                 Math.min(cx+10,padL+W-120), Math.min(cy+18,padT+H-6));
+  } else {
+    ctx.fillStyle='#9aabbb'; ctx.font='12px "Microsoft YaHei",sans-serif'; ctx.textAlign='center';
+    ctx.fillText('正在计算…',padL+W/2,padT+H/2);
+  }
+}
+
+function startSweep(){
+  const token=++sweepToken;
+  const n=26, amps=[];
+  for(let i=0;i<n;i++) amps.push(0.4+(4.0-0.4)*i/(n-1));
+  sweep={pts:[],done:0,total:n};
+  $('sweepbar').style.display='block';
+  const bar=$('sweepbar').firstElementChild;
+
+  function chunk(){
+    if(token!==sweepToken) return;
+    const t0=performance.now();
+    while(sweep.done<sweep.total && performance.now()-t0<28){
+      const a=amps[sweep.done];
+      const p=makeParams(Object.assign({},state,{amp:a}));
+      const m=measure(p,27,60e-9);
+      sweep.pts.push({amp:a,out:m.pulseAmp});
+      sweep.done++;
+    }
+    bar.style.width=(100*sweep.done/sweep.total).toFixed(0)+'%';
+    drawTec();
+    if(sweep.done<sweep.total) setTimeout(chunk,0);
+    else $('sweepbar').style.display='none';
+  }
+  setTimeout(chunk,0);
+}
+
+/* ---------------- 主刷新 ---------------- */
+let pending=false;
+function requestRefresh(){
+  if(pending) return; pending=true;
+  requestAnimationFrame(()=>{ pending=false; refresh(); });
+}
+
+function refresh(){
+  readControls();
+  const p=makeParams(state);
+  let wave;
+  if(display.settle){
+    const s=settle(p,32,55e-9);
+    wave=record(p,2,20e-9,32*TLINE,s[0],s[1]);
+  }else{
+    wave=record(p,5,20e-9,0,0,0);
+  }
+  lastWave=wave;
+  lastMetrics=measure(p,27,60e-9);
+  drawScope(wave);
+  updateReadouts(lastMetrics);
+  updateExplain(lastMetrics);
+}
+
+function updateReadouts(m){
+  $('roVc').innerHTML=m.vcAvg.toFixed(2)+' <small>V</small>';
+  $('roVb').innerHTML=m.vbMax.toFixed(2)+' <small>V</small>';
+  $('roAmp').innerHTML=m.pulseAmp.toFixed(2)+' <small>V</small>';
+  $('roLv').innerHTML=m.voMax.toFixed(1)+' / '+m.voMin.toFixed(2)+' <small>V</small>';
+  $('roW').innerHTML=m.pulseW*1e6>0.05?(m.pulseW*1e6).toFixed(2)+' <small>µs</small>':'—';
+  $('roDroop').innerHTML=m.droop.toFixed(1)+' <small>mV</small>';
+  $('svgVc').textContent='V_C(偏压) = -'+m.vcAvg.toFixed(2)+' V';
+}
+
+function updateExplain(m){
+  const p=makeParams(state);
+  const tau=p.R*p.C, ratio=tau/TLINE;
+  let s='';
+  s+='<b>① 偏压从哪来：</b>同步头把基极电流灌进 C，C 上充到 <b>'+m.vcAvg.toFixed(2)+' V</b>，'+
+     '相当于给基极加了 −'+m.vcAvg.toFixed(2)+' V 的自给偏压。放电时间常数 τ=RC='+
+     (tau*1e3).toFixed(2)+' ms，是行周期 64 µs 的 <b>'+ratio.toFixed(0)+' 倍</b>，一行之内几乎放不掉。';
+  s+='<br><b>② 为什么只剩同步头：</b>基极要抬到 V<sub>B</sub>≈0.62 V 才导通，而峰值 V<sub>B,max</sub> 只有 '+
+     m.vbMax.toFixed(2)+' V —— 图像内容那一段 V<sub>B</sub> 一直是负的，晶体管截止，集电极停在 +E。';
+  s+='<br><b>③ 输出：</b>同步期内管子饱和，集电极从 +'+p.E.toFixed(0)+' V 掉到 '+m.voMin.toFixed(2)+
+     ' V，脉冲幅度 <b>'+m.pulseAmp.toFixed(2)+' V ≈ E</b>；把输入幅度在平顶区里改来改去，这个幅度基本不动。';
+  if(m.pulseAmp<p.E*0.5){
+    s+='<br><b style="color:#c0392b">⚠ 现在管子还没被推到饱和</b>：输入幅度偏小，或 R / C 太大——'+
+       '每行需要泄放的电荷太少，基极峰值电压上不去。把 C 调小、R 调小，或加大输入幅度试试。';
+  }
+  $('explain').innerHTML=s;
+}
+
+/* ---------------- 事件 ---------------- */
+['sC','sR','sRL','sE','sA','sRs','sB'].forEach(id=>{
+  $(id).addEventListener('input',()=>{
+    if(display.paused){ readControls(); if(lastWave) drawScope(lastWave); }
+    else requestRefresh();
+  });
+});
+$('selPattern').addEventListener('change',()=>{ readControls(); requestRefresh(); });
+
+$('btnReset').onclick=()=>{
+  el.C.value=logInv(22e-9,1e-9,100e-9);
+  el.R.value=logInv(47e3,1e4,1e6);
+  el.RL.value=logInv(1e3,220,1e4);
+  el.E.value=12; el.A.value=2; el.Rs.value=logInv(75,10,1000); el.B.value=0.5;
+  $('selPattern').value='stair';
+  display.settle=true; display.invert=false;
+  $('btnCold').classList.remove('on'); $('btnInv').classList.remove('on');
+  $('scopeHint').textContent='稳态 · 每行 64 µs · 显示 2 行';
+  readControls(); refresh(); startSweep();
+};
+$('btnCold').onclick=e=>{
+  display.settle=!display.settle;
+  e.target.classList.toggle('on',!display.settle);
+  $('scopeHint').textContent=display.settle
+    ? '稳态 · 每行 64 µs · 显示 2 行'
+    : '上电瞬间（C 初始电压为 0）· 显示 5 行';
+  refresh();
+};
+$('btnInv').onclick=e=>{
+  display.invert=!display.invert;
+  e.target.classList.toggle('on',display.invert);
+  refresh();
+};
+$('btnPause').onclick=e=>{
+  display.paused=!display.paused;
+  e.target.classList.toggle('on',display.paused);
+  e.target.textContent=display.paused?'继续刷新':'暂停刷新';
+};
+
+const scopeCv=$('scope');
+scopeCv.addEventListener('mousemove',ev=>{
+  const r=scopeCv.getBoundingClientRect();
+  hoverX=ev.clientX-r.left;
+  if(lastWave) drawScope(lastWave);
+});
+scopeCv.addEventListener('mouseleave',()=>{ hoverX=null; if(lastWave) drawScope(lastWave); });
+
+/* 取反显示 */
+const drawScopeRaw=drawScope;
+drawScope=function(wave){
+  if(display.invert){
+    const w2={t:wave.t,vin:wave.vin,vb:wave.vb,vc:wave.vc,
+              vout:wave.vout.map(v=>state.E-v)};
+    drawScopeRaw(w2);
+  } else drawScopeRaw(wave);
+};
+
+/* 启动 */
+readControls();
+refresh();
+startSweep();
+</script>
+</body>
+</html>
